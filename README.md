@@ -62,12 +62,23 @@ To build the project:
 
 ## Authentication and staff setup
 
-- Register a customer with `POST /api/auth/register`. Registration returns the customer's email and role, without token fields.
-- Log in with `POST /api/auth/login` to receive an access token.
-- `POST /api/auth/admin/login` also logs in an admin account and rejects non-admin accounts.
-- Create staff with `POST /api/auth/staff-users`, using an admin token in `Authorization: Bearer <token>`. Set `role` to `ADMIN` or `DELIVERY_AGENT`.
+Customer registration and role assignment are separate steps. Registration returns the customer's email and role without token fields. Login returns an access token.
 
-The first admin must be provisioned manually because creating staff accounts requires an existing admin. One way is to register an account, then promote it in the database:
+### 1. Provision the first admin
+
+There is no public endpoint for creating the first admin because staff creation requires an admin token. Register an account first:
+
+```http
+POST http://localhost:1995/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "<choose-a-password>"
+}
+```
+
+Then, using your MySQL client, promote that account:
 
 ```sql
 UPDATE accounts
@@ -75,7 +86,57 @@ SET role = 'ADMIN'
 WHERE email = 'admin@example.com';
 ```
 
-Then log in using `/api/auth/admin/login`. Access tokens expire after 15 minutes by default; configure `JWT_ACCESS_TOKEN_MINUTES` to change this. JWT signing keys are generated in memory at startup, so restarting the app invalidates previously issued tokens.
+The `ADMIN` role is created by the application at startup. Check that the email matches the registered account.
+
+### 2. Log in as admin
+
+Use the admin-only login endpoint. It returns the access token only if the credentials belong to an admin:
+
+```http
+POST http://localhost:1995/api/auth/admin/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "<your-admin-password>"
+}
+```
+
+Copy `accessToken` from the response. The general `POST /api/auth/login` endpoint also accepts admin credentials.
+
+### 3. Create an admin or delivery agent
+
+Send a request to `POST /api/auth/staff-users` with the admin token in the Authorization header. To create another admin:
+
+```http
+POST http://localhost:1995/api/auth/staff-users
+Authorization: Bearer <admin-access-token>
+Content-Type: application/json
+
+{
+  "email": "second-admin@example.com",
+  "password": "<choose-a-password>",
+  "role": "ADMIN"
+}
+```
+
+To create a delivery agent, use the same endpoint and set the role to `DELIVERY_AGENT`:
+
+```http
+POST http://localhost:1995/api/auth/staff-users
+Authorization: Bearer <admin-access-token>
+Content-Type: application/json
+
+{
+  "email": "agent@example.com",
+  "password": "<choose-a-password>",
+  "role": "DELIVERY_AGENT"
+}
+```
+
+Staff passwords must be 8–15 characters. Staff users can then log in through `POST /api/auth/login` to obtain their own access token.
+
+Access tokens expire after 15 minutes by default; configure `JWT_ACCESS_TOKEN_MINUTES` to change this. JWT signing keys are generated in memory at startup, so restarting the app invalidates previously issued tokens.
 
 See [auth-api.md](auth-api.md) for authentication request and response examples. IntelliJ HTTP Client examples are in `registerCustomer.http`, `loginAdmin.http`, and `createAdmin.http`.
 
