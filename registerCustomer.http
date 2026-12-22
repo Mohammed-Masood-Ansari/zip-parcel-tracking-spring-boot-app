@@ -1,0 +1,14 @@
+### Register a customer
+POST http://localhost:8080/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "customer@example.com",
+  "password": "<customer-password>"
+}
+
+### Expected response (201 Created)
+# {
+#   "email": "customer@example.com",
+#   "role": "CUSTOMER"
+# }

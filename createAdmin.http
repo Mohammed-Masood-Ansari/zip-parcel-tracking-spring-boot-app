@@ -1,0 +1,10 @@
+### Create an admin account (requires an existing admin access token)
+POST http://localhost:8080/api/auth/staff-users
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "<new-admin-password>",
+  "role": "ADMIN"
+}

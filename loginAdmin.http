@@ -1,0 +1,21 @@
+### Log in as the saved admin and capture the access token
+POST http://localhost:1995/api/auth/admin/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "<your-admin-password>"
+}
+
+> {% client.global.set("adminAccessToken", response.body.accessToken); %}
+
+### Create a delivery agent using the captured admin token
+POST http://localhost:1995/api/auth/staff-users
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: application/json
+
+{
+  "email": "agent@example.com",
+  "password": "<new-delivery-agent-password>",
+  "role": "DELIVERY_AGENT"
+}
