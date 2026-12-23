@@ -1,4 +1,84 @@
-GET http://localhost:80/api/item?id=99
+### Log in as a customer and capture the access token
+POST http://localhost:1995/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "customer@example.com",
+  "password": "<customer-password>"
+}
+
+> {% client.global.set("customerAccessToken", response.body.accessToken); %}
+
+### Create a parcel
+POST http://localhost:1995/api/parcels
+Authorization: Bearer {{customerAccessToken}}
+Content-Type: application/json
+
+{
+  "senderName": "Customer Name",
+  "senderPhone": "+1-555-0100",
+  "recipientName": "Recipient Name",
+  "recipientPhone": "+1-555-0101",
+  "pickupAddress": "100 Sender Street, Example City",
+  "deliveryAddress": "200 Recipient Avenue, Example City",
+  "description": "Documents",
+  "weightKg": 0.5
+}
+
+> {% client.global.set("trackingNumber", response.body.trackingNumber); %}
+
+### List the signed-in customer's parcels
+GET http://localhost:1995/api/parcels
+Authorization: Bearer {{customerAccessToken}}
 Accept: application/json
 
-###
+### Get one of the signed-in customer's parcels by tracking number
+GET http://localhost:1995/api/parcels/{{trackingNumber}}
+Authorization: Bearer {{customerAccessToken}}
+Accept: application/json
+
+### Log in as admin and capture the access token
+POST http://localhost:1995/api/auth/admin/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "<admin-password>"
+}
+
+> {% client.global.set("adminAccessToken", response.body.accessToken); %}
+
+### Assign the parcel to a delivery agent
+PUT http://localhost:1995/api/admin/parcels/{{trackingNumber}}/assignment
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: application/json
+
+{
+  "deliveryAgentEmail": "agent@example.com"
+}
+
+### Log in as the delivery agent and capture the access token
+POST http://localhost:1995/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "agent@example.com",
+  "password": "<delivery-agent-password>"
+}
+
+> {% client.global.set("deliveryAgentAccessToken", response.body.accessToken); %}
+
+### List parcels assigned to the signed-in delivery agent
+GET http://localhost:1995/api/delivery/parcels
+Authorization: Bearer {{deliveryAgentAccessToken}}
+Accept: application/json
+
+### Mark the assigned parcel as picked up
+PATCH http://localhost:1995/api/delivery/parcels/{{trackingNumber}}/status
+Authorization: Bearer {{deliveryAgentAccessToken}}
+Content-Type: application/json
+
+{
+  "status": "PICKED_UP",
+  "note": "Collected from sender"
+}

@@ -10,5 +10,11 @@ public interface ParcelRepository extends JpaRepository<Parcel, Long> {
 
     Optional<Parcel> findByTrackingNumber(String trackingNumber);
 
+    Optional<Parcel> findByTrackingNumberAndCustomerSubject(String trackingNumber, String customerSubject);
+
+    Optional<Parcel> findByTrackingNumberAndDeliveryAgent_Email(String trackingNumber, String deliveryAgentEmail);
+
     List<Parcel> findAllByCustomerSubjectOrderByCreatedAtDesc(String customerSubject);
+
+    List<Parcel> findAllByDeliveryAgent_EmailOrderByCreatedAtDesc(String deliveryAgentEmail);
 }

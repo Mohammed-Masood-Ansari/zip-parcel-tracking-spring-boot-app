@@ -9,6 +9,9 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
@@ -36,6 +39,10 @@ public class Parcel {
 
     @Column(name = "customer_subject", nullable = false, length = 255)
     private String customerSubject;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "delivery_agent_id")
+    private AppUser deliveryAgent;
 
     @Column(name = "sender_name", nullable = false, length = 120)
     private String senderName;
@@ -95,6 +102,10 @@ public class Parcel {
 
     public void setStatus(ParcelStatus status) {
         this.status = status;
+    }
+
+    public void assignTo(AppUser deliveryAgent) {
+        this.deliveryAgent = deliveryAgent;
     }
 
 }

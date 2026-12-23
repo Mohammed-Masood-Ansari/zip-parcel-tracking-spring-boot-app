@@ -17,6 +17,7 @@ public record ParcelResponse(
         String description,
         BigDecimal weightKg,
         ParcelStatus status,
+        String deliveryAgentEmail,
         Instant createdAt,
         List<TrackingEventResponse> trackingEvents
 ) {

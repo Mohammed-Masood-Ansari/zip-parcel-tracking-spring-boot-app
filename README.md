@@ -138,6 +138,24 @@ Staff passwords must be 8–15 characters. Staff users can then log in through `
 
 Access tokens expire after 15 minutes by default; configure `JWT_ACCESS_TOKEN_MINUTES` to change this. JWT signing keys are generated in memory at startup, so restarting the app invalidates previously issued tokens.
 
+### Customer parcel endpoints
+
+After logging in through `POST /api/auth/login`, pass the access token as `Authorization: Bearer <customer-access-token>`:
+
+- `POST /api/parcels` creates a parcel and its initial `BOOKED` tracking event.
+- `GET /api/parcels` lists parcels owned by the signed-in customer.
+- `GET /api/parcels/{trackingNumber}` returns one of that customer's parcels and tracking events. A customer cannot use this endpoint to view another customer's parcel.
+
+These routes require the `CUSTOMER` role. Example requests are in [test-api.http](test-api.http).
+
+### Admin assignment and delivery-agent updates
+
+- `PUT /api/admin/parcels/{trackingNumber}/assignment` assigns a booked parcel to the delivery agent identified by `deliveryAgentEmail`. This route requires an admin token.
+- `GET /api/delivery/parcels` lists parcels assigned to the signed-in delivery agent.
+- `PATCH /api/delivery/parcels/{trackingNumber}/status` updates a parcel assigned to that agent and appends a tracking event. This route requires a delivery-agent token.
+
+Delivery status changes must follow this sequence: `BOOKED` → `PICKED_UP` → `IN_TRANSIT` → `OUT_FOR_DELIVERY` → `DELIVERED` or `DELIVERY_FAILED`. A failed delivery can be retried by changing `DELIVERY_FAILED` to `OUT_FOR_DELIVERY`. Agents cannot update parcels assigned to another agent or change a delivered parcel. The `test-api.http` file includes admin assignment and delivery-agent request examples.
+
 See [auth-api.md](auth-api.md) for authentication request and response examples. IntelliJ HTTP Client examples are in `registerCustomer.http`, `loginAdmin.http`, and `createAdmin.http`.
 
 ## Configuration reference

@@ -11,6 +11,7 @@ import org.mapstruct.Mapping;
 @Mapper(componentModel = "spring")
 public interface ParcelMapper {
 
+    @Mapping(target = "deliveryAgentEmail", source = "deliveryAgent.email")
     ParcelResponse toResponse(Parcel parcel);
 
     TrackingEventResponse toResponse(TrackingEvent trackingEvent);
