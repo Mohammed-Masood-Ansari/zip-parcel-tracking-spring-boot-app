@@ -156,6 +156,61 @@ These routes require the `CUSTOMER` role. Example requests are in [test-api.http
 
 Delivery status changes must follow this sequence: `BOOKED` → `PICKED_UP` → `IN_TRANSIT` → `OUT_FOR_DELIVERY` → `DELIVERED` or `DELIVERY_FAILED`. A failed delivery can be retried by changing `DELIVERY_FAILED` to `OUT_FOR_DELIVERY`. Agents cannot update parcels assigned to another agent or change a delivered parcel. The `test-api.http` file includes admin assignment and delivery-agent request examples.
 
+### Complete parcel flow
+
+1. Register a customer using `POST /api/auth/register`, then log in using `POST /api/auth/login`. Save the returned `accessToken` as the customer token. Registration itself does not return a token.
+2. Create a parcel using `POST /api/parcels` with the customer token. Include sender and recipient names and phone numbers, pickup and delivery addresses, a description, and `weightKg`. Save the returned `trackingNumber`; the parcel starts in `BOOKED` status.
+
+   ```http
+   POST http://localhost:1995/api/parcels
+   Authorization: Bearer <customer-access-token>
+   Content-Type: application/json
+
+   {
+     "senderName": "Customer Name",
+     "senderPhone": "+1-555-0100",
+     "recipientName": "Recipient Name",
+     "recipientPhone": "+1-555-0101",
+     "pickupAddress": "100 Sender Street, Example City",
+     "deliveryAddress": "200 Recipient Avenue, Example City",
+     "description": "Documents",
+     "weightKg": 0.5
+   }
+   ```
+
+3. Log in as admin using `POST /api/auth/admin/login`, then assign the parcel to a delivery agent:
+
+   ```http
+   PUT http://localhost:1995/api/admin/parcels/<tracking-number>/assignment
+   Authorization: Bearer <admin-access-token>
+   Content-Type: application/json
+
+   {
+     "deliveryAgentEmail": "agent@example.com"
+   }
+   ```
+
+   The parcel must be `BOOKED`; the email must belong to a `DELIVERY_AGENT` account. Repeating the same assignment does not add another assignment event.
+
+4. The delivery agent logs in using `POST /api/auth/login`, then calls `GET /api/delivery/parcels` to see assigned work. Use the agent token to update the parcel. For example:
+
+   ```http
+   PATCH http://localhost:1995/api/delivery/parcels/<tracking-number>/status
+   Authorization: Bearer <delivery-agent-access-token>
+   Content-Type: application/json
+
+   {
+     "status": "PICKED_UP",
+     "note": "Collected from sender"
+   }
+   ```
+
+   Continue through `IN_TRANSIT`, `OUT_FOR_DELIVERY`, then `DELIVERED` or `DELIVERY_FAILED`. Each accepted update is added to the tracking history. A `DELIVERY_FAILED` parcel can return to `OUT_FOR_DELIVERY` for another attempt.
+
+5. The customer calls `GET /api/parcels/<tracking-number>` with their token to see the current status and event history. Customer parcel endpoints only return parcels owned by the authenticated customer.
+
+The full IntelliJ HTTP Client sequence, including token capture variables, is in [test-api.http](test-api.http). Run requests in order and replace the sample emails and passwords with your accounts.
+
 See [auth-api.md](auth-api.md) for authentication request and response examples. IntelliJ HTTP Client examples are in `registerCustomer.http`, `loginAdmin.http`, and `createAdmin.http`.
 
 ## Configuration reference
